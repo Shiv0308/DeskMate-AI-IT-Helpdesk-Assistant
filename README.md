@@ -1,44 +1,123 @@
 DeskMate – AI IT Helpdesk Assistant
 
-DeskMate is an AI-powered internal IT support assistant designed to help employees resolve common IT issues quickly.
-It combines a controlled LLM agent, Retrieval-Augmented Generation (RAG), and tool-based system integration to provide accurate answers and automate helpdesk tasks.
+DeskMate is an AI-powered internal IT support assistant designed to help employees resolve common IT issues quickly and efficiently.
 
-The system can:
+The system combines:
 
-Retrieve information from an internal IT handbook
-Check existing support tickets
-Prevent duplicate tickets
-Create new support tickets
-Verify software entitlement
+Controlled LLM agents
 
-Provide transparent debug traces of agent reasoning
+Retrieval-Augmented Generation (RAG)
 
-The system uses a LangGraph-based agent orchestration pipeline and separates reasoning from execution for safety and reliability.
+Tool-based system integration
+
+to provide accurate answers and automate IT helpdesk workflows.
+
+Unlike traditional chatbots, DeskMate uses a deterministic orchestration pipeline with LangGraph to ensure safe, predictable, and traceable AI behavior in enterprise environments.
+
+Key Capabilities
+
+DeskMate supports several common IT helpdesk operations.
+
+Knowledge Retrieval
+
+DeskMate can retrieve troubleshooting and policy information from the internal IT handbook.
+
+Example:
+
+Why does my VPN disconnect when switching Wi-Fi networks?
+
+The system retrieves relevant documentation before generating the answer.
+
+Ticket Lookup
+
+Users can check their existing support tickets.
+
+Example:
+
+Do I have any open VPN tickets?
+
+DeskMate retrieves the employee’s open tickets from the support system.
+
+Conditional Ticket Creation
+
+DeskMate supports intelligent workflows such as:
+
+Check if I already have a VPN ticket, otherwise create one.
+
+Workflow:
+
+ticket lookup
+↓
+duplicate detection
+↓
+create ticket only if needed
+Software Entitlement Verification
+
+Employees can verify access to corporate software.
+
+Example:
+
+Do I have access to Adobe Acrobat?
+
+DeskMate checks entitlement policies and returns approval guidance if required.
+
+Transparent Debug Tracing
+
+Every request produces a debug trace showing:
+
+intent classification
+
+tool calls
+
+RAG retrieval steps
+
+agent workflow path
+
+latency metrics
+
+fallback paths
+
+This ensures observability and explainability of AI decisions.
 
 System Architecture
 
-The system consists of three main components:
+DeskMate uses a microservice-style architecture separating the frontend, agent orchestrator, and retrieval system.
 
-Frontend (React)
-       ↓
-Orchestrator (Node.js + LangGraph)
-       ↓
-RAG Service (Python + FastAPI)
-       ↓
+User
+ ↓
+React Frontend
+ ↓
+Node.js Orchestrator (LangGraph Agent)
+ ↓
+Python RAG Service
+ ↓
 FAISS Vector Store
 Frontend
 
-A React application providing:
+The frontend is a React application that provides:
 
 Chat interface
 
-Agent activity display
+Agent activity visualization
 
-Debug trace visualization
+Debug trace viewer
 
-Orchestrator
+Response display
 
-The Node.js orchestrator hosts the LangGraph workflow responsible for:
+The frontend communicates with the backend using REST APIs.
+
+Example request:
+
+POST /api/chat
+
+Payload:
+
+{
+  "message": "My VPN keeps disconnecting"
+}
+Orchestrator (Node.js + LangGraph)
+
+The orchestrator hosts the LangGraph agent workflow responsible for:
 
 Intent classification
 
@@ -50,22 +129,70 @@ Final answer generation
 
 Debug trace generation
 
-RAG Service
+The orchestrator executes the agent once per request and stores the debug trace for later inspection.
 
-The Python service provides semantic search over the IT handbook.
+RAG Service (Python + FastAPI)
 
-Responsibilities:
+The RAG service provides semantic search over the IT handbook.
 
-Document ingestion
+Responsibilities include:
 
-Chunking
+document ingestion
 
-Embedding generation
+document chunking
 
-FAISS vector storage
+embedding generation
 
-Semantic retrieval
+FAISS indexing
 
+semantic retrieval
+
+The orchestrator queries this service whenever the agent needs knowledge from internal documentation.
+
+Architecture Communication Flow
+Frontend → Orchestrator
+
+The frontend sends user queries to the orchestrator.
+
+Example:
+
+POST /api/chat
+
+The orchestrator processes the request using the LangGraph agent pipeline.
+
+Orchestrator → RAG Service
+
+When the agent requires handbook knowledge, it queries the RAG service.
+
+Example request:
+
+POST http://localhost:8000/rag/query
+
+Payload:
+
+{
+  "query": "VPN disconnects when switching Wi-Fi"
+}
+
+The RAG service performs semantic retrieval and returns relevant handbook chunks.
+
+RAG Service → FAISS
+
+The RAG service performs vector similarity search using FAISS.
+
+This enables fast retrieval of the most relevant documentation sections.
+
+Orchestrator → Tools
+
+The orchestrator interacts with internal systems through structured tools.
+
+Tools include:
+
+Tool	Purpose
+queryKnowledgeBase	Retrieve handbook knowledge from RAG
+getEmployeeTickets	Fetch employee support tickets
+createSupportTicket	Create a new IT ticket
+checkSoftwareEntitlement	Verify software access
 Agent Workflow
 
 DeskMate uses a controlled agent pipeline implemented with LangGraph.
@@ -84,7 +211,7 @@ Create Ticket If Allowed
    ↓
 Generate Final Response
 
-The LLM determines what the user wants, while the workflow enforces safe execution order.
+The LLM determines user intent, while the workflow ensures safe execution.
 
 This prevents:
 
@@ -94,84 +221,62 @@ duplicate ticket creation
 
 unpredictable agent loops
 
-Supported Capabilities
+Retrieval-Augmented Generation (RAG)
 
-DeskMate supports the following IT helpdesk operations:
+DeskMate uses Retrieval-Augmented Generation to ground answers in internal IT documentation.
 
-Knowledge Retrieval
+Document Ingestion Pipeline
 
-Retrieve troubleshooting or policy information from the IT handbook.
+When the ingestion endpoint is called:
 
-Example:
+POST /rag/ingest
 
-"Why does my VPN disconnect when switching Wi-Fi networks?"
+The following pipeline executes:
 
-The system retrieves relevant handbook context before generating the answer.
+Load IT handbook
 
-Ticket Lookup
-
-Users can check existing support tickets.
-
-Example:
-
-"Do I have any open VPN tickets?"
-
-The system retrieves the employee’s open tickets.
-
-Conditional Ticket Creation
-
-DeskMate supports conditional workflows such as:
-
-"Check if I already have a VPN ticket, otherwise create one."
-
-Workflow:
-
-ticket lookup
-→ duplicate detection
-→ create ticket only if needed
-Software Entitlement Checks
-
-Users can verify whether they are entitled to specific software.
-
-Example:
-
-"Do I have access to Adobe Acrobat?"
-
-The system checks entitlement rules and returns approval guidance if required.
-
-Retrieval-Augmented Generation
-
-The system uses RAG to answer handbook questions.
-
-Document Ingestion
 IT_Handbook.txt
-↓
+
 Document chunking
-↓
+
+The handbook is split into smaller sections (typically 500–800 tokens).
+
 Embedding generation
-↓
+
+Each chunk is converted into a vector using Google Gemini Embeddings.
+
 FAISS indexing
-Query Flow
-User question
+
+The embeddings are stored in a FAISS vector database for efficient similarity search.
+
+Query Retrieval Flow
+
+When a user asks a question:
+
+Why does my VPN disconnect when switching Wi-Fi?
+
+The following occurs:
+
+User query
 ↓
-Query embedding
+Query embedding generation
 ↓
 Vector similarity search
 ↓
-Top handbook chunks returned
+Top document chunks retrieved
 ↓
-Answer generated with context
-Tools Used by the Agent
+Context injected into LLM prompt
+↓
+Final answer generated
+Benefits of RAG
 
-The agent interacts with system capabilities through structured tools.
+RAG ensures responses are:
 
-Tool  Purpose
-queryKnowledgeBase  Retrieve handbook knowledge from RAG service
-getEmployeeTickets  Fetch employee support tickets
-createSupportTicket  Create a new IT ticket
-checkSoftwareEntitlement  Verify software access
+grounded in internal documentation
 
-All tools return structured responses including latency and error information.
+resistant to hallucination
+
+consistent with company policies
 
 Debug and Observability
 
@@ -183,13 +288,13 @@ intent classification
 
 RAG retrieval calls
 
-tool invocations
+tools invoked
 
-agent workflow path
+nodes visited
 
-latency metrics
+fallback paths taken
 
-fallback paths
+per-step latency
 
 final LLM prompt
 
@@ -203,7 +308,7 @@ fallback_paths_taken
 per_step_latency_ms
 Request Execution Model
 
-To avoid duplicate execution, the system runs the agent once per request.
+To avoid duplicate execution, the system runs the agent only once per request.
 
 Workflow:
 
@@ -219,23 +324,49 @@ GET /api/debug/{requestId}
 
 This ensures the debug trace corresponds exactly to the executed request.
 
-Edge Cases Handled
+Failure Handling and Edge Cases
 
-The system handles multiple failure scenarios:
+DeskMate includes safeguards to ensure reliable behavior.
 
-duplicate ticket prevention
+Duplicate Ticket Prevention
 
-missing ticket information
+Before creating a ticket, the system checks for existing tickets.
 
-RAG service unavailable
+Workflow:
 
-weak retrieval results
+ticket lookup
+↓
+duplicate detection
+↓
+create ticket only if necessary
+RAG Service Failure
 
-tool execution failure
+If the RAG service becomes unavailable:
 
-out-of-scope queries
+the orchestrator logs the failure
 
-Fallback paths are logged in the debug trace.
+the agent generates a fallback response
+
+the debug trace records the failure path
+
+Weak Retrieval Results
+
+If document similarity scores are low:
+
+the system returns a general answer
+
+the debug trace logs low-confidence retrieval
+
+Tool Execution Failure
+
+If a tool fails (for example, ticket system unavailable), the agent returns a fallback response.
+
+Example:
+
+"I'm unable to access the ticket system right now. Please try again later."
+Out-of-Scope Queries
+
+If the user asks something unrelated to IT support, the agent responds politely and redirects the user.
 
 Technology Stack
 Agent & LLM
@@ -254,7 +385,7 @@ Express
 
 TypeScript
 
-Retrieval
+Retrieval System
 
 Python
 
@@ -272,12 +403,31 @@ Vite
 
 TypeScript
 
+Environment Variables
+
+Create environment files before running the system.
+
+Orchestrator (.env)
+PORT=3001
+RAG_BASE_URL=http://localhost:8000
+GEMINI_API_KEY=your_gemini_api_key
+RAG Service (.env)
+GEMINI_API_KEY=your_gemini_api_key
+FAISS_INDEX_PATH=./vector_store
 Running the Project
 1. Start the RAG Service
 cd rag-service
+
 pip install -r requirements.txt
+
 uvicorn app.main:app --reload --port 8000
+
+The RAG service runs at:
+
+http://localhost:8000
 2. Generate Handbook Embeddings
+
+Run the ingestion endpoint:
 
 PowerShell:
 
@@ -287,7 +437,7 @@ This step:
 
 reads the handbook
 
-splits it into chunks
+splits documents into chunks
 
 generates embeddings
 
@@ -295,45 +445,75 @@ stores them in FAISS
 
 3. Start the Orchestrator
 cd orchestrator
+
 npm install
+
 npm run dev
 
-Backend runs on:
+Backend runs at:
 
 http://localhost:3001
 4. Start the Frontend
 cd frontend
+
 npm install
+
 npm run dev
 
-Frontend runs on:
+Open the application at:
 
-http://localhost:5173
+http://localhost:3000
 Example Queries
 
 You can test the system using queries such as:
 
-"My VPN disconnects when switching networks."
-
-"Check if I already have a VPN ticket."
-
-"Check if I have a VPN ticket, otherwise create one."
-
-"Do I have access to Adobe Acrobat?"
-
-"How do I reset my corporate password?"
+My VPN disconnects when switching networks.
+Check if I already have a VPN ticket.
+Check if I have a VPN ticket, otherwise create one.
+Do I have access to Adobe Acrobat?
+How do I reset my corporate password?
 Design Goals
 
-DeskMate was designed to prioritize:
+DeskMate was designed with the following principles:
 
-deterministic agent behavior
+Deterministic Agent Behavior
 
-controlled tool execution
+LangGraph ensures predictable workflow execution.
 
-transparent reasoning
+Controlled Tool Execution
 
-robust error handling
+Tools are executed only when required, preventing unnecessary system actions.
 
-scalable architecture
+Transparent Reasoning
 
-This approach balances LLM reasoning capabilities with predictable system behavior, which is critical for enterprise IT environments.
+Debug traces expose agent reasoning and decision paths.
+
+Robust Error Handling
+
+The system gracefully handles tool failures, missing data, and service outages.
+
+Scalable Architecture
+
+The microservice architecture allows independent scaling of:
+
+frontend
+
+orchestrator
+
+RAG service
+
+Future Improvements
+
+Potential improvements include:
+
+integration with real enterprise ticketing systems
+
+persistent ticket storage
+
+authentication and role-based access
+
+containerization with Docker
+
+deployment using Kubernetes
+
+monitoring with Prometheus and Grafana
