@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "moduleResolution": "node16",
+    "target": "ES2020",
+    "module": "node16",
+    "esModuleInterop": true,         // Fixes the Express/Dotenv import error
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "strict": true,                   // Recommended for the assessment [cite: 170]
+    "outDir": "./dist"
+  }
+}

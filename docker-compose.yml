@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  # Python RAG Microservice
+  # WHY: Handles document processing and vector search[cite: 11, 48].
+  rag-service:
+    build:
+      context: ./rag-service
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+    volumes:
+      - ./data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/rag/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # TypeScript Orchestration Service
+  # WHY: Manages agent logic and tool calling[cite: 12, 15].
+  orchestrator:
+    build:
+      context: ./orchestrator
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3001"
+    depends_on:
+      rag-service:
+        condition: service_healthy
+    environment:
+      - PORT=3001
+      - RAG_BASE_URL=http://rag-service:8000
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+    restart: always
+
+  # React Frontend
+  # WHY: Provides the user chat interface[cite: 12, 16].
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_API_URL=http://localhost:3001
+    depends_on:
+      - orchestrator
